@@ -1,4 +1,17 @@
 # U8g2 compatibility component for ESP-IDF on ESP32
+## Fork
+This repo is a fork of mkfrey's [u8g2-hal-esp-idf](https://github.com/mkfrey/u8g2-hal-esp-idf).
+It was created with the purpose of fixing some issues I was having with it and for personal use.
+
+Very simply, it adds support to C++ and allows the user to use a preexisting I2C bus instead of the library creating one for them; useful in case you need to use multiple devices in the bus.
+The `u8g2_esp32_hal_t` struct is modified to include `i2c_master_bus_handle_t i2c_bus_handle`. If the user sets this value, that bus handle gets used instead of creating a new one.
+
+It also removes the use of the `CONFIG_I2C_ENABLE_SLAVE_DRIVER_VERSION_2` macro, which was giving me some issues regarding which I2C library was being used by the compiler.
+
+I did not touch anything related to SPI, as I haven't had the need to use that, meaning it's the exact same as the original project.
+
+The rest of this README will mostly be the same as the original repository's. I will only change it where I see necessary.
+
 ## Note
 This is effectively a fork of the U8G2 code that is part of Neil Kolban's excellent `esp32-snippets` repository. It can be found 
 [here](https://github.com/nkolban/esp32-snippets/tree/master/hardware/displays/U8G2).
@@ -24,16 +37,16 @@ the functions expected by the library to the underlying MCU board hardware. This
 
 The code in this folder provides a mapping from U8g2 to the ESP32 ESP-IDF. This should be included in your build of U8g2 applications.
 
-To use with the ESP32, we must invoke the `u8g2_esp32_hal_init()` function before invoking any of the normal U8g2 functons.  What
+To use with the ESP32, we must invoke the `u8g2_esp32_hal_init()` function before invoking any of the normal U8g2 functions. What
 this call does is tell the ESP32 what pins we wish to map.  Here is an example of SPI use:
 
 ```
 u8g2_esp32_hal_t u8g2_esp32_hal = U8G2_ESP32_HAL_DEFAULT;
-u8g2_esp32_hal.bus.spi.clk   = PIN_CLK;
-u8g2_esp32_hal.bus.spi.mosi  = PIN_MOSI;
-u8g2_esp32_hal.bus.spi.cs    = PIN_CS;
-u8g2_esp32_hal.dc    = PIN_DC;
-u8g2_esp32_hal.reset = PIN_RESET;
+u8g2_esp32_hal.bus.spi.clk      = PIN_CLK;
+u8g2_esp32_hal.bus.spi.mosi     = PIN_MOSI;
+u8g2_esp32_hal.bus.spi.cs       = PIN_CS;
+u8g2_esp32_hal.dc               = PIN_DC;
+u8g2_esp32_hal.reset            = PIN_RESET;
 u8g2_esp32_hal_init(u8g2_esp32_hal);
 ```
 
@@ -41,8 +54,9 @@ and here is an example of I2C use:
 
 ```
 u8g2_esp32_hal_t u8g2_esp32_hal = U8G2_ESP32_HAL_DEFAULT;
-u8g2_esp32_hal.bus.i2c.sda = PIN_SDA;
-u8g2_esp32_hal.bus.i2c.scl = PIN_SCL;
+u8g2_esp32_hal.bus.i2c.sda      = PIN_SDA;
+u8g2_esp32_hal.bus.i2c.scl      = PIN_SCL;
+u8g2_esp32_hal.i2c_bus_handle   = MY_I2C_BUS_HANDLE;    // If you already have a bus created
 u8g2_esp32_hal_init(u8g2_esp32_hal);
 ```
 
@@ -66,11 +80,10 @@ To use the actual U8g2 library in your ESP32 project, perform the following step
 
 1. Create a directory called `components` in your main project directory.
 2. Change into the `components` directory.
-3. Run `git clone https://github.com/mkfrey/u8g2-hal-esp-idf.git` to bring in the latest copy of this library.
+3. Run `git clone https://github.com/thurh/u8g2-hal-esp-idf-quick-fixes.git` to bring in the latest copy of this library's fork.
 4. Run `git clone https://github.com/olikraus/u8g2.git` to bring in a the latest copy of u8g2 library.
 
 If your project itself is a git repository, you should consider using `git submodule add` instead of cloning.
 
 ## Development
-While in principal, there should be nothing specific needed beyond this addition to make U8g2 work on the ESP32, only a small
-number of boards have been tested.
+While in principal, there should be nothing specific needed beyond this addition to make U8g2 work on the ESP32, only a small number of boards have been tested.
