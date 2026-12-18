@@ -66,7 +66,7 @@ typedef struct {
       /* GPIO num for I2C clock. */
       gpio_num_t scl;
       /* Already created I2C handle */
-      i2c_master_bus_handle_t i2c_bus_handle;
+      i2c_master_bus_handle_t bus_handle;
     } i2c;
   } bus;
   /* GPIO num for reset. */
@@ -90,7 +90,7 @@ typedef struct {
   {                                                                   \
     .bus = {.i2c = {.sda = U8G2_ESP32_HAL_UNDEFINED,                  \
                     .scl = U8G2_ESP32_HAL_UNDEFINED,                  \
-                    .i2c_bus_handle = NULL}},                         \
+                    .bus_handle = NULL}},                             \
     .reset = U8G2_ESP32_HAL_UNDEFINED, .dc = U8G2_ESP32_HAL_UNDEFINED,\
   }
 

@@ -145,8 +145,8 @@ uint8_t u8g2_esp32_i2c_byte_cb(u8x8_t* u8x8,
 
 #ifdef U8G2_ESP32_HAL_USE_V2_I2C_API
       // Use already created I2C bus
-      if (u8g2_esp32_hal.i2c_bus_handle != NULL) {
-        bus_handle_i2c = u8g2_esp32_hal.i2c_bus_handle;
+      if (u8g2_esp32_hal.i2c.bus_handle != NULL) {
+        bus_handle_i2c = u8g2_esp32_hal.i2c.bus_handle;
 
         ESP_LOGI(TAG, "Using already created I2C bus");
       }
@@ -184,8 +184,8 @@ uint8_t u8g2_esp32_i2c_byte_cb(u8x8_t* u8x8,
       ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle_i2c, &dev_conf_i2c, &dev_handle_i2c));
 #else
       // Use already created I2C bus
-      if (u8g2_esp32_hal.i2c_bus_handle != NULL) {
-        handle_i2c = u8g2_esp32_hal.i2c_bus_handle;
+      if (u8g2_esp32_hal.i2c.bus_handle != NULL) {
+        handle_i2c = u8g2_esp32_hal.i2c.bus_handle;
 
         ESP_LOGI(TAG, "Using already created I2C bus");
       }
