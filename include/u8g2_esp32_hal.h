@@ -68,35 +68,41 @@ typedef struct {
       gpio_num_t sda;
       /* GPIO num for I2C clock. */
       gpio_num_t scl;
+      /* Already created I2C handle */
+      i2c_master_bus_handle_t i2c_bus_handle;
     } i2c;
   } bus;
   /* GPIO num for reset. */
   gpio_num_t reset;
   /* GPIO num for DC. */
   gpio_num_t dc;
-  /* Already created I2C handle */
-  // #ifdef U8G2_ESP32_HAL_USE_V2_I2C_API
-  i2c_master_bus_handle_t i2c_bus_handle;
-  // #endif
 } u8g2_esp32_hal_t;
 
 /**
- * Construct a default HAL configuration with all fields undefined.
+ * Construct a default HAL configuration with all fields unconfigured, both for SPI and I2C.
  */
-#define U8G2_ESP32_HAL_DEFAULT                                        \
+#define U8G2_ESP32_HAL_DEFAULT_SPI                                    \
   {                                                                   \
     .bus = {.spi = {.clk = U8G2_ESP32_HAL_UNDEFINED,                  \
                     .mosi = U8G2_ESP32_HAL_UNDEFINED,                 \
                     .cs = U8G2_ESP32_HAL_UNDEFINED}},                 \
     .reset = U8G2_ESP32_HAL_UNDEFINED, .dc = U8G2_ESP32_HAL_UNDEFINED,\
-    .i2c_bus_handle = NULL                                            \
+  }
+
+#define U8G2_ESP32_HAL_DEFAULT_I2C                                    \
+  {                                                                   \
+    .bus = {.i2c = {.sda = U8G2_ESP32_HAL_UNDEFINED,                  \
+                    .scl = U8G2_ESP32_HAL_UNDEFINED,                  \
+                    .i2c_bus_handle = NULL}},                         \
+    .reset = U8G2_ESP32_HAL_UNDEFINED, .dc = U8G2_ESP32_HAL_UNDEFINED,\
   }
 
 /**
  * Initialize the HAL with the given configuration.
  *
  * @see u8g2_esp32_hal_t
- * @see U8G2_ESP32_HAL_DEFAULT
+ * @see U8G2_ESP32_HAL_DEFAULT_SPI
+ * @see U8G2_ESP32_HAL_DEFAULT_I2C
  */
 void u8g2_esp32_hal_init(u8g2_esp32_hal_t u8g2_esp32_hal_param);
 uint8_t u8g2_esp32_spi_byte_cb(u8x8_t* u8x8,
