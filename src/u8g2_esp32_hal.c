@@ -6,6 +6,7 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "u8x8.h"
 
 #include "u8g2_esp32_hal.h"
 
@@ -13,7 +14,7 @@ static const char* TAG = "u8g2_hal";
 static const unsigned int I2C_TIMEOUT_MS = 1000;
 
 #ifdef U8G2_ESP32_HAL_USE_V2_I2C_API
-#define I2C_BYTES_BUFFER_LEN 100
+#define I2C_BYTES_BUFFER_LEN 256
 uint8_t i2c_bytes_buffer[I2C_BYTES_BUFFER_LEN] = {0};
 uint8_t* i2c_bytes_buffer_ptr = i2c_bytes_buffer;
 #endif
@@ -143,20 +144,30 @@ uint8_t u8g2_esp32_i2c_byte_cb(u8x8_t* u8x8,
       }
 
 #ifdef U8G2_ESP32_HAL_USE_V2_I2C_API
-      i2c_master_bus_config_t bus_conf_i2c = {
-        .clk_source = I2C_CLK_SRC_DEFAULT,
-        .glitch_ignore_cnt = 7,
-        .i2c_port = I2C_MASTER_NUM,
-        .scl_io_num = u8g2_esp32_hal.bus.i2c.scl,
-        .sda_io_num = u8g2_esp32_hal.bus.i2c.sda,
-        .flags.enable_internal_pullup = true,
-      };
-      ESP_LOGI(TAG, "sda_io_num %d", u8g2_esp32_hal.bus.i2c.sda);
-      ESP_LOGI(TAG, "scl_io_num %d", u8g2_esp32_hal.bus.i2c.scl);
-      ESP_LOGI(TAG, "i2c_port %d", I2C_MASTER_NUM);
+      // Use already created I2C bus
+      if (u8g2_esp32_hal.i2c_bus_handle != NULL) {
+        bus_handle_i2c = u8g2_esp32_hal.i2c_bus_handle;
+
+        ESP_LOGI(TAG, "Using already created I2C bus");
+      }
+      // Create one in case it doesn't exist
+      else {
+        i2c_master_bus_config_t bus_conf_i2c = {
+          .clk_source = I2C_CLK_SRC_DEFAULT,
+          .glitch_ignore_cnt = 7,
+          .i2c_port = I2C_MASTER_NUM,
+          .scl_io_num = u8g2_esp32_hal.bus.i2c.scl,
+          .sda_io_num = u8g2_esp32_hal.bus.i2c.sda,
+          .flags.enable_internal_pullup = true,
+        };
+        ESP_LOGI(TAG, "sda_io_num %d", u8g2_esp32_hal.bus.i2c.sda);
+        ESP_LOGI(TAG, "scl_io_num %d", u8g2_esp32_hal.bus.i2c.scl);
+        ESP_LOGI(TAG, "i2c_port %d", I2C_MASTER_NUM);
+
+        ESP_ERROR_CHECK(i2c_new_master_bus(&bus_conf_i2c, &bus_handle_i2c));
+      }
 
       uint8_t i2c_address = u8x8_GetI2CAddress(u8x8);
-      ESP_ERROR_CHECK(i2c_new_master_bus(&bus_conf_i2c, &bus_handle_i2c));
 
       i2c_device_config_t dev_conf_i2c = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
@@ -172,22 +183,31 @@ uint8_t u8g2_esp32_i2c_byte_cb(u8x8_t* u8x8,
 
       ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle_i2c, &dev_conf_i2c, &dev_handle_i2c));
 #else
-      i2c_config_t conf = {0};
-      conf.mode = I2C_MODE_MASTER;
-      ESP_LOGI(TAG, "sda_io_num %d", u8g2_esp32_hal.bus.i2c.sda);
-      conf.sda_io_num = u8g2_esp32_hal.bus.i2c.sda;
-      conf.sda_pullup_en = GPIO_PULLUP_ENABLE;
-      ESP_LOGI(TAG, "scl_io_num %d", u8g2_esp32_hal.bus.i2c.scl);
-      conf.scl_io_num = u8g2_esp32_hal.bus.i2c.scl;
-      conf.scl_pullup_en = GPIO_PULLUP_ENABLE;
-      ESP_LOGI(TAG, "clk_speed %d", I2C_MASTER_FREQ_HZ);
-      conf.master.clk_speed = I2C_MASTER_FREQ_HZ;
-      ESP_LOGI(TAG, "i2c_param_config %d", conf.mode);
-      ESP_ERROR_CHECK(i2c_param_config(I2C_MASTER_NUM, &conf));
-      ESP_LOGI(TAG, "i2c_driver_install %d", I2C_MASTER_NUM);
-      ESP_ERROR_CHECK(i2c_driver_install(I2C_MASTER_NUM, conf.mode,
-                                         I2C_MASTER_RX_BUF_DISABLE,
-                                         I2C_MASTER_TX_BUF_DISABLE, 0));
+      // Use already created I2C bus
+      if (u8g2_esp32_hal.i2c_bus_handle != NULL) {
+        handle_i2c = u8g2_esp32_hal.i2c_bus_handle;
+
+        ESP_LOGI(TAG, "Using already created I2C bus");
+      }
+      // Create one in case it doesn't exist
+      else {
+        i2c_config_t conf = {0};
+        conf.mode = I2C_MODE_MASTER;
+        ESP_LOGI(TAG, "sda_io_num %d", u8g2_esp32_hal.bus.i2c.sda);
+        conf.sda_io_num = u8g2_esp32_hal.bus.i2c.sda;
+        conf.sda_pullup_en = GPIO_PULLUP_ENABLE;
+        ESP_LOGI(TAG, "scl_io_num %d", u8g2_esp32_hal.bus.i2c.scl);
+        conf.scl_io_num = u8g2_esp32_hal.bus.i2c.scl;
+        conf.scl_pullup_en = GPIO_PULLUP_ENABLE;
+        ESP_LOGI(TAG, "clk_speed %d", I2C_MASTER_FREQ_HZ);
+        conf.master.clk_speed = I2C_MASTER_FREQ_HZ;
+        ESP_LOGI(TAG, "i2c_param_config %d", conf.mode);
+        ESP_ERROR_CHECK(i2c_param_config(I2C_MASTER_NUM, &conf));
+        ESP_LOGI(TAG, "i2c_driver_install %d", I2C_MASTER_NUM);
+        ESP_ERROR_CHECK(i2c_driver_install(I2C_MASTER_NUM, conf.mode,
+                                          I2C_MASTER_RX_BUF_DISABLE,
+                                          I2C_MASTER_TX_BUF_DISABLE, 0));
+      }
 #endif
 
       break;
@@ -197,16 +217,17 @@ uint8_t u8g2_esp32_i2c_byte_cb(u8x8_t* u8x8,
 #ifdef U8G2_ESP32_HAL_USE_V2_I2C_API
       uint8_t* data_ptr = (uint8_t*)arg_ptr;
       ESP_LOG_BUFFER_HEXDUMP(TAG, data_ptr, arg_int, ESP_LOG_VERBOSE);
-      if(i2c_bytes_buffer_ptr - i2c_bytes_buffer + arg_int > I2C_BYTES_BUFFER_LEN){
+      size_t current_length = (size_t)(i2c_bytes_buffer_ptr - i2c_bytes_buffer);
+      if (current_length + arg_int > sizeof(i2c_bytes_buffer)) {
         ESP_LOGE(
           TAG,
-          "The i2c message is too large for the bytes buffer. \
-          Current length required is %u but allocated is %u.",
-          i2c_bytes_buffer_ptr - i2c_bytes_buffer + arg_int,
-          I2C_BYTES_BUFFER_LEN
+          "The I2C message requires %zu bytes, but the buffer holds %zu.",
+          current_length + arg_int,
+          sizeof(i2c_bytes_buffer)
         );
+        ESP_ERROR_CHECK(ESP_ERR_INVALID_SIZE);
       }
-      memcpy(i2c_bytes_buffer_ptr,data_ptr,arg_int);
+      memcpy(i2c_bytes_buffer_ptr, data_ptr, arg_int);
       i2c_bytes_buffer_ptr += arg_int;
 #else
       uint8_t* data_ptr = (uint8_t*)arg_ptr;

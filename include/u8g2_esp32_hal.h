@@ -9,11 +9,18 @@
 
 #ifndef U8G2_ESP32_HAL_H_
 #define U8G2_ESP32_HAL_H_
+
+#if __cplusplus
+extern "C" {
+#endif
+
 #include "u8g2.h"
 
 #include "driver/gpio.h"
 
-#if ((defined CONFIG_I2C_ENABLE_SLAVE_DRIVER_VERSION_2 && ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 2, 0)))
+#include "esp_idf_version.h"
+
+#if (ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 2, 0))
 #define U8G2_ESP32_HAL_USE_V2_I2C_API
 #include "driver/i2c_master.h"
 #else
@@ -21,6 +28,8 @@
 #endif
 
 #include "driver/spi_master.h"
+
+#include "driver/i2c_types.h"
 
 #define U8G2_ESP32_HAL_UNDEFINED GPIO_NUM_NC
 
@@ -35,6 +44,9 @@
 #define I2C_MASTER_FREQ_HZ 50000     //  I2C master clock frequency
 #define ACK_CHECK_EN 0x1             //  I2C master will check ack from slave
 #define ACK_CHECK_DIS 0x0  //  I2C master will not check ack from slave
+
+// ARTHUR: SO I CAN MANUALLY COMMUNICATE WITH THE DEVICE
+// static i2c_master_dev_handle_t dev_handle_i2c;      // I2C handle.
 
 /** @public
  * HAL configuration structure.
@@ -62,6 +74,10 @@ typedef struct {
   gpio_num_t reset;
   /* GPIO num for DC. */
   gpio_num_t dc;
+  /* Already created I2C handle */
+  // #ifdef U8G2_ESP32_HAL_USE_V2_I2C_API
+  i2c_master_bus_handle_t i2c_bus_handle;
+  // #endif
 } u8g2_esp32_hal_t;
 
 /**
@@ -72,7 +88,8 @@ typedef struct {
     .bus = {.spi = {.clk = U8G2_ESP32_HAL_UNDEFINED,                  \
                     .mosi = U8G2_ESP32_HAL_UNDEFINED,                 \
                     .cs = U8G2_ESP32_HAL_UNDEFINED}},                 \
-    .reset = U8G2_ESP32_HAL_UNDEFINED, .dc = U8G2_ESP32_HAL_UNDEFINED \
+    .reset = U8G2_ESP32_HAL_UNDEFINED, .dc = U8G2_ESP32_HAL_UNDEFINED,\
+    .i2c_bus_handle = NULL                                            \
   }
 
 /**
@@ -95,5 +112,9 @@ uint8_t u8g2_esp32_gpio_and_delay_cb(u8x8_t* u8x8,
                                      uint8_t arg_int,
                                      void* arg_ptr);
 #endif /* U8G2_ESP32_HAL_H_ */
+
+#if __cplusplus
+}
+#endif
 
 #endif
